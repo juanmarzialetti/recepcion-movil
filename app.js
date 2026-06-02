@@ -79,6 +79,7 @@ async function recepcionarPieza() {
         .trim();
 
     if (!tracking) {
+
         mostrarResultado(
             "Falta HC/TN.",
             "error"
@@ -88,6 +89,7 @@ async function recepcionarPieza() {
     }
 
     if (!cliente) {
+
         mostrarResultado(
             "Falta nombre completo del destinatario.",
             "error"
@@ -143,13 +145,85 @@ async function recepcionarPieza() {
             return;
         }
 
+        /*
+            PIEZA YA EXISTENTE EN STOCK
+        */
+
+        if (data.yaExistia) {
+
+            mostrarResultado(
+                `
+                    <h2>Pieza ya registrada</h2>
+
+                    <p>
+                        <b>Tracking:</b>
+                        ${data.tracking || "-"}
+                    </p>
+
+                    <p>
+                        <b>Estado:</b>
+                        ${data.estado || "-"}
+                    </p>
+
+                    <p>
+                        <b>Destinatario:</b>
+                        ${data.cliente || "-"}
+                    </p>
+
+                    <p>
+                        <b>DNI:</b>
+                        ${data.dni || "-"}
+                    </p>
+
+                    <p>
+                        <b>Ubicación:</b>
+                        ${data.ubicacion || "-"}
+                    </p>
+
+                    <p>
+                        <b>Vencimiento:</b>
+                        ${formatearFecha(data.fechaVencimiento)}
+                    </p>
+
+                    <p style="font-weight:bold;">
+                        No se volvió a recepcionar.
+                    </p>
+                `,
+                "error"
+            );
+
+            limpiarFormulario();
+
+            return;
+        }
+
+        /*
+            RECEPCION CORRECTA
+        */
+
         mostrarResultado(
             `
                 <h2>Recepción correcta</h2>
 
-                <p><b>Tracking:</b> ${data.tracking}</p>
-                <p><b>Ubicación:</b> ${data.ubicacion}</p>
-                <p><b>Próxima:</b> ${data.proximaUbicacion || "-"}</p>
+                <p>
+                    <b>Tracking:</b>
+                    ${data.tracking || tracking}
+                </p>
+
+                <p>
+                    <b>Destinatario:</b>
+                    ${cliente || "-"}
+                </p>
+
+                <p>
+                    <b>Ubicación:</b>
+                    ${data.ubicacion || "-"}
+                </p>
+
+                <p>
+                    <b>Próxima:</b>
+                    ${data.proximaUbicacion || "-"}
+                </p>
             `,
             "ok"
         );
@@ -257,3 +331,19 @@ scanner.render(
     },
     () => {}
 );
+
+function formatearFecha(fecha) {
+
+    if (!fecha) {
+        return "-";
+    }
+
+    const date =
+        new Date(fecha);
+
+    if (isNaN(date.getTime())) {
+        return fecha;
+    }
+
+    return date.toLocaleDateString("es-AR");
+}

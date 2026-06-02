@@ -1,0 +1,17 @@
+.estado-sesion {
+    margin: 12px 0;
+    padding: 10px;
+    border-radius: 10px;
+    background: #e0f2fe;
+    color: #075985;
+    font-weight: bold;
+}
+
+.resultado.ok {
+    border-left: 6px solid #22c55e;
+}
+
+.resultado.error {
+    border-left: 6px solid #ef4444;
+    color: #991b1b;
+}

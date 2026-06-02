@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recepción móvil</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+
+<body>
+
+    <main class="contenedor">
+
+        <h1>Recepción móvil</h1>
+
+        <p class="subtitulo">
+            Escaneá la pieza o cargá los datos manualmente.
+        </p>
+
+        <div id="estadoSesion" class="estado-sesion"></div>
+
+        <div id="reader"></div>
+
+        <input
+            id="tracking"
+            type="text"
+            placeholder="HC / TN"
+        >
+
+        <input
+            id="cliente"
+            type="text"
+            placeholder="Nombre completo destinatario"
+        >
+
+        <input
+            id="dni"
+            type="text"
+            placeholder="DNI opcional"
+        >
+
+        <button id="btnRecepcionar">
+            Recepcionar pieza
+        </button>
+
+        <section id="resultado" class="resultado oculto"></section>
+
+    </main>
+
+    <audio id="beep">
+        <source
+            src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
+            type="audio/ogg"
+        >
+    </audio>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

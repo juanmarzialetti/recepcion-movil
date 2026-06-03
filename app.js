@@ -31,6 +31,11 @@ const beep =
 let bloqueoEscaneo =
     false;
 
+let esperandoPC =
+    false;
+
+
+
 if (!token) {
 
     estadoSesion.innerHTML =
@@ -45,10 +50,17 @@ if (!token) {
         "Sesión móvil vinculada.";
 }
 
+
+
+btnRecepcionar.innerText =
+    "Enviar a PC";
+
 btnRecepcionar.addEventListener(
     "click",
-    recepcionarPieza
+    enviarCapturaAPC
 );
+
+
 
 inputTracking.addEventListener(
     "keydown",
@@ -60,7 +72,13 @@ inputTracking.addEventListener(
     }
 );
 
-async function recepcionarPieza() {
+
+
+async function enviarCapturaAPC() {
+
+    if (esperandoPC) {
+        return;
+    }
 
     const tracking =
         normalizarTracking(
@@ -98,11 +116,17 @@ async function recepcionarPieza() {
         return;
     }
 
+    esperandoPC =
+        true;
+
+    bloqueoEscaneo =
+        true;
+
     btnRecepcionar.disabled =
         true;
 
     btnRecepcionar.innerText =
-        "Recepcionando...";
+        "Enviando a PC...";
 
     try {
 
@@ -138,76 +162,22 @@ async function recepcionarPieza() {
 
             mostrarResultado(
                 data.mensaje ||
-                "No se pudo recepcionar.",
+                "No se pudo enviar la captura a la PC.",
                 "error"
             );
 
-            return;
-        }
-
-        /*
-            PIEZA YA EXISTENTE EN STOCK
-        */
-
-        if (data.yaExistia) {
-
-            mostrarResultado(
-                `
-                    <h2>Pieza ya registrada</h2>
-
-                    <p>
-                        <b>Tracking:</b>
-                        ${data.tracking || "-"}
-                    </p>
-
-                    <p>
-                        <b>Estado:</b>
-                        ${data.estado || "-"}
-                    </p>
-
-                    <p>
-                        <b>Destinatario:</b>
-                        ${data.cliente || "-"}
-                    </p>
-
-                    <p>
-                        <b>DNI:</b>
-                        ${data.dni || "-"}
-                    </p>
-
-                    <p>
-                        <b>Ubicación:</b>
-                        ${data.ubicacion || "-"}
-                    </p>
-
-                    <p>
-                        <b>Vencimiento:</b>
-                        ${formatearFecha(data.fechaVencimiento)}
-                    </p>
-
-                    <p style="font-weight:bold;">
-                        No se volvió a recepcionar.
-                    </p>
-                `,
-                "error"
-            );
-
-            limpiarFormulario();
+            liberarEscaneo();
 
             return;
         }
-
-        /*
-            RECEPCION CORRECTA
-        */
 
         mostrarResultado(
             `
-                <h2>Recepción correcta</h2>
+                <h2>Enviado a PC</h2>
 
                 <p>
                     <b>Tracking:</b>
-                    ${data.tracking || tracking}
+                    ${tracking}
                 </p>
 
                 <p>
@@ -216,36 +186,130 @@ async function recepcionarPieza() {
                 </p>
 
                 <p>
-                    <b>Ubicación:</b>
-                    ${data.ubicacion || "-"}
-                </p>
-
-                <p>
-                    <b>Próxima:</b>
-                    ${data.proximaUbicacion || "-"}
+                    Esperando recepción en la web de Correo...
                 </p>
             `,
             "ok"
         );
 
-        limpiarFormulario();
+        btnRecepcionar.innerText =
+            "Esperando PC...";
+
+        esperarProcesamientoPC();
 
     } catch (error) {
 
         mostrarResultado(
-            "Error de conexión.",
+            "Error de conexión enviando a PC.",
             "error"
         );
 
-    } finally {
-
-        btnRecepcionar.disabled =
-            false;
-
-        btnRecepcionar.innerText =
-            "Recepcionar pieza";
+        liberarEscaneo();
     }
 }
+
+
+
+async function esperarProcesamientoPC() {
+
+    try {
+
+        const response =
+            await fetch(
+                API_URL +
+                "?accion=OBTENER_SESION_MOVIL&token=" +
+                encodeURIComponent(token)
+            );
+
+        const data =
+            await response.json();
+
+        if (
+            data.ok &&
+            data.estadoCaptura === "PROCESADA"
+        ) {
+
+            mostrarResultado(
+                `
+                    <h2>Recepcionada en PC</h2>
+
+                    <p>
+                        La pieza fue procesada correctamente.
+                    </p>
+
+                    <p>
+                        Ya podés escanear una nueva pieza.
+                    </p>
+                `,
+                "ok"
+            );
+
+            limpiarFormulario();
+
+            liberarEscaneo();
+
+            return;
+        }
+
+        if (
+            data.ok &&
+            data.estadoCaptura === "ERROR"
+        ) {
+
+            mostrarResultado(
+                `
+                    <h2>Error en PC</h2>
+
+                    <p>
+                        No se pudo completar la recepción.
+                    </p>
+
+                    <p>
+                        Revisá la pantalla de Correo.
+                    </p>
+                `,
+                "error"
+            );
+
+            liberarEscaneo();
+
+            return;
+        }
+
+        setTimeout(
+            esperarProcesamientoPC,
+            1500
+        );
+
+    } catch (error) {
+
+        mostrarResultado(
+            "Error esperando confirmación de PC.",
+            "error"
+        );
+
+        liberarEscaneo();
+    }
+}
+
+
+
+function liberarEscaneo() {
+
+    esperandoPC =
+        false;
+
+    bloqueoEscaneo =
+        false;
+
+    btnRecepcionar.disabled =
+        false;
+
+    btnRecepcionar.innerText =
+        "Enviar a PC";
+}
+
+
 
 function normalizarTracking(valor) {
 
@@ -265,6 +329,8 @@ function normalizarTracking(valor) {
     return tracking;
 }
 
+
+
 function limpiarFormulario() {
 
     inputTracking.value =
@@ -279,6 +345,8 @@ function limpiarFormulario() {
     inputTracking.focus();
 }
 
+
+
 function mostrarResultado(texto, tipo) {
 
     resultado.className =
@@ -287,6 +355,8 @@ function mostrarResultado(texto, tipo) {
     resultado.innerHTML =
         texto;
 }
+
+
 
 const scanner =
     new Html5QrcodeScanner(
@@ -305,7 +375,10 @@ const scanner =
 scanner.render(
     (decodedText) => {
 
-        if (bloqueoEscaneo) {
+        if (
+            bloqueoEscaneo ||
+            esperandoPC
+        ) {
             return;
         }
 
@@ -313,24 +386,37 @@ scanner.render(
             true;
 
         try {
-            beep.currentTime = 0;
+
+            beep.currentTime =
+                0;
+
             beep.play();
+
         } catch (e) {}
 
         inputTracking.value =
-            normalizarTracking(decodedText);
+            normalizarTracking(
+                decodedText
+            );
 
         inputCliente.focus();
 
         setTimeout(
             () => {
-                bloqueoEscaneo = false;
+
+                if (!esperandoPC) {
+                    bloqueoEscaneo =
+                        false;
+                }
+
             },
             1500
         );
     },
     () => {}
 );
+
+
 
 function formatearFecha(fecha) {
 

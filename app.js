@@ -119,7 +119,7 @@ async function recepcionarPieza() {
 
                     body: JSON.stringify({
                         accion:
-                            "RECEPCIONAR_MOVIL",
+                            "ENVIAR_CAPTURA_MOVIL",
 
                         token,
                         tracking,

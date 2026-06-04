@@ -226,8 +226,9 @@ async function esperarProcesamientoPC() {
 
         if (
             data.ok &&
-            data.estadoCaptura === "PROCESADA"
-        ) {
+                data.estadoCaptura === "PROCESADA" ||
+                data.estadoCaptura === "LISTA"
+            ) {
 
             mostrarResultado(
                 `

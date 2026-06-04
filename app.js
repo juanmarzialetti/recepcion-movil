@@ -224,11 +224,17 @@ async function esperarProcesamientoPC() {
         const data =
             await response.json();
 
+        /*
+            Recepción completada correctamente.
+        */
+
         if (
             data.ok &&
+            (
                 data.estadoCaptura === "PROCESADA" ||
                 data.estadoCaptura === "LISTA"
-            ) {
+            )
+        ) {
 
             mostrarResultado(
                 `
@@ -252,6 +258,12 @@ async function esperarProcesamientoPC() {
             return;
         }
 
+        /*
+            La PC informó un error momentáneo.
+            Seguimos esperando por si luego
+            termina correctamente.
+        */
+
         if (
             data.ok &&
             data.estadoCaptura === "ERROR"
@@ -259,23 +271,32 @@ async function esperarProcesamientoPC() {
 
             mostrarResultado(
                 `
-                    <h2>Error en PC</h2>
+                    <h2>Revisando PC...</h2>
 
                     <p>
-                        No se pudo completar la recepción.
+                        La PC informó un problema temporal.
                     </p>
 
                     <p>
-                        Revisá la pantalla de Correo.
+                        Esperando confirmación final...
                     </p>
                 `,
                 "error"
             );
 
-            liberarEscaneo();
+            setTimeout(
+                esperarProcesamientoPC,
+                3000
+            );
 
             return;
         }
+
+        /*
+            Estados intermedios:
+            PENDIENTE_PC
+            PROCESANDO
+        */
 
         setTimeout(
             esperarProcesamientoPC,
@@ -283,6 +304,11 @@ async function esperarProcesamientoPC() {
         );
 
     } catch (error) {
+
+        console.error(
+            "Error esperando confirmación:",
+            error
+        );
 
         mostrarResultado(
             "Error esperando confirmación de PC.",
